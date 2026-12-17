@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading">
+  <h1>{{ 'Admin dashboard' if user.role == 'admin' else 'Doctor dashboard' }}</h1>
+  <p class="muted">{{ 'Manage clinic accounts and shared symptom data.' if user.role == 'admin' else 'Select a patient to begin, or manage your medicines and prescription paper.' }}</p>
+</div>
+<div class="cards">
+  {% if user.role == 'doctor' %}
+  <a class="card" href="{{ url_for('pages.intake') }}"><h3>Patient Intake</h3><p>Examine a patient and write the prescription.</p></a>
+  <a class="card" href="{{ url_for('pages.paper') }}"><h3>Prescription Paper</h3><p>Save your hospital details and logo, arrange the page, or use a scanned pad.</p></a>
+  <a class="card" href="{{ url_for('pages.rx_file') }}"><h3>My Medicines</h3><p>Add or edit your own disease-to-medicine mappings, or import Excel.</p></a>
+  {% endif %}
+  <a class="card" href="{{ url_for('pages.diagnosis_file') }}"><h3>Shared Symptoms &amp; Diseases</h3><p>Shared by all doctors. Administrators maintain this data.</p></a>
+  <a class="card" href="{{ url_for('pages.users') }}"><h3>Users &amp; Backup</h3><p>{% if user.role == 'admin' %}Create accounts, reset passwords, {% endif %}download a backup, change your password.</p></a>
+</div>
+{% endblock %}

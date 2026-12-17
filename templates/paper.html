@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Prescription paper designer</h1>
+<p class="muted">Set up your hospital details and logo once. Move and resize the blocks on the A4 preview, or enter their positions below. The same layout is used on continuation pages.</p>
+<p id="templateStatus" class="form-status" role="status">Loading your template…</p>
+<form id="templateForm">
+<fieldset id="templateFields" disabled>
+<div class="designer-actions row-actions">
+  <button class="btn primary" type="submit" id="templateSave" disabled>Save template</button>
+  <button class="btn" type="button" id="templateTest">Test PDF</button>
+  <button class="btn" type="button" id="layoutAlign">Auto align blocks</button>
+</div>
+<p id="layoutWarning" class="layout-warning" role="status" hidden></p>
+<div class="designer-grid">
+  <section class="panel designer-controls">
+    <h3>Hospital and doctor details</h3>
+    <label>Hospital name <input id="hospital_name" maxlength="200"></label>
+    <label>Address <textarea id="address" rows="2" maxlength="1000"></textarea></label>
+    <label>Phone / contact details <input id="phone" maxlength="200"></label>
+    <div class="grid4">
+      <label>Doctor name <input id="doctor_name" maxlength="200"></label>
+      <label>Qualifications <input id="qualifications" maxlength="300"></label>
+    </div>
+    <label>Registration number <input id="registration_number" maxlength="100"></label>
+    <label>Footer / clinic timings <textarea id="footer_text" rows="2" maxlength="1000"></textarea></label>
+    <label>Hospital logo (JPG or PNG, up to 2 MB) <input id="hospitalLogo" type="file" accept="image/png,image/jpeg"></label>
+    <button id="logoRemove" type="button" class="btn small">Remove logo</button>
+
+    <h3>Block position (% of page)</h3>
+    <label>Selected block <select id="layoutBlock">
+      <option value="logo">Logo</option><option value="header">Hospital and doctor details</option>
+      <option value="patient">Patient details</option><option value="notes" selected>Examination and Rx</option><option value="footer">Footer</option>
+    </select></label>
+    <div class="grid4">
+      <label>Top <input id="layout_top" type="number" min="0" max="97" step="0.1" required></label>
+      <label>Left <input id="layout_left" type="number" min="0" max="95" step="0.1" required></label>
+      <label>Width <input id="layout_width" type="number" min="5" max="100" step="0.1" required></label>
+      <label>Height <input id="layout_height" type="number" min="3" max="100" step="0.1" required></label>
+    </div>
+    <p class="muted small-text">Drag a block to move it. Drag its bottom-right handle to resize it. Keep the blocks inside the page and avoid overlaps.</p>
+    <h3>Examination section order</h3>
+    <div id="sectionOrder"></div>
+    <div class="row-actions">
+      <button class="btn" type="button" id="layoutReset">Reset layout</button>
+    </div>
+    <a class="btn small" href="{{ url_for('pages.intake') }}">Open Patient Intake &rarr;</a>
+  </section>
+  <section class="designer-preview" aria-label="Prescription layout preview">
+    <div id="templateCanvas" class="template-canvas"></div>
+    <p class="muted small-text">A4 preview. Patient details are filled automatically when a patient is selected.</p>
+  </section>
+</div>
+</fieldset>
+</form>
+
+<details class="panel legacy-paper">
+<summary>Optional: use an existing scanned prescription pad</summary>
+<p class="muted">Upload a JPG or PNG scan up to 3 MB. This is used by the "Notes on uploaded paper" print option.</p>
+<div class="two-col">
+  <form class="panel" id="paperForm">
+    <label for="paperFile">Prescription paper image</label>
+    <input type="file" id="paperFile" accept="image/png,image/jpeg">
+    <progress id="paperProg" max="100" value="0" hidden></progress>
+    <h3>Writing area (% of the paper)</h3>
+    <div class="grid4">
+      <label>Top <input type="number" id="rTop" min="0" max="95" step="0.5" required></label>
+      <label>Left <input type="number" id="rLeft" min="0" max="95" step="0.5" required></label>
+      <label>Width <input type="number" id="rWidth" min="5" max="100" step="0.5"></label>
+      <label>Height <input type="number" id="rHeight" min="5" max="100" step="0.5"></label>
+    </div>
+    <h3>Header and footer (used by "Header + footer + notes" printing)</h3>
+    <label>Header text <textarea id="hdrText" rows="4" placeholder="Hospital name, address, phone"></textarea></label>
+    <label>Footer text <textarea id="ftrText" rows="3" placeholder="Timings, emergency number"></textarea></label>
+    <div class="row-actions">
+      <button type="submit" class="btn primary" id="paperSave" disabled>Save settings</button>
+      <button type="button" class="btn" id="paperRemove" disabled>Remove paper</button>
+    </div>
+  </form>
+  <div>
+    <div class="paper-preview" id="paperPreview"><div class="region" id="regionBox"></div><span class="muted" id="noPaper">No paper uploaded</span></div>
+  </div>
+</div>
+</details>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/prescription-template.js') }}"></script>
+<script src="{{ url_for('static', filename='js/template-preview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/template-designer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/paper.js') }}"></script>
+{% endblock %}

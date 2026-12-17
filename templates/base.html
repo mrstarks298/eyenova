@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} - EyeNova</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link no-print" href="#mainContent">Skip to content</a>
+  <header class="topbar no-print">
+    <a class="brand" href="{{ url_for('pages.dashboard') }}">EyeNova</a>
+    {% if request.endpoint != 'pages.dashboard' %}
+    <a class="btn small back-link" href="{{ url_for('pages.dashboard') }}" aria-label="Back to dashboard">&larr; Dashboard</a>
+    <span class="current-page">{{ title }}</span>
+    {% endif %}
+    <span class="grow"></span>
+    <details class="nav-menu">
+      <summary class="btn small">Pages</summary>
+      <nav aria-label="Main navigation">
+        {% set links = [('pages.dashboard', 'Dashboard')] %}
+        {% if user.role == 'doctor' %}
+          {% set links = links + [('pages.intake', 'Patient Intake'), ('pages.rx_file', 'My Medicines'), ('pages.paper', 'Prescription Paper')] %}
+        {% endif %}
+        {% set links = links + [('pages.diagnosis_file', 'Shared Symptoms & Diseases'), ('pages.users', 'Users & Backup')] %}
+        {% for endpoint, label in links %}
+        <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </details>
+    <span class="who">{{ user.name }} <small>({{ user.role }})</small></span>
+    <a class="btn small" href="{{ url_for('pages.logout') }}">Log out</a>
+  </header>
+  <main id="mainContent" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <div id="toast" class="no-print" role="status" aria-live="polite" aria-relevant="additions"></div>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

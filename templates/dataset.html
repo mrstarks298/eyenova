@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+{% set can_write = kind == 'rx' or user.role == 'admin' %}
+<h1 id="dsTitle" data-kind="{{ kind }}" data-can-write="{{ 'true' if can_write else 'false' }}">{{ title }}</h1>
+{% if kind == 'diagnosis' %}
+<p class="muted">Shared symptom and disease data for all doctors. Only administrators can upload or restore it. Supports your "Symptoms and ailments" and "Illness and risk factors" workbook, or a simple Symptom / Diagnosis sheet.</p>
+{% else %}
+<p class="muted">These mappings are private to your account. Changes apply when you next load a medicine suggestion; saved patient prescriptions keep their original text.</p>
+<section class="panel">
+  <h3 id="mappingTitle">Add disease and medicines</h3>
+  <form id="mappingForm">
+    <label>Disease / diagnosis <input id="mapDiagnosis" required maxlength="1000" style="width:100%"></label>
+    <label>Medicines and dosage <textarea id="mapMedicines" rows="4" maxlength="5000" style="width:100%"></textarea></label>
+    <label>Advice <textarea id="mapAdvice" rows="2" maxlength="5000" style="width:100%"></textarea></label>
+    <label>Review after <input id="mapReview" maxlength="500"></label>
+    <p class="muted">You can leave medicines blank to prepare a disease entry. It will offer "Load Rx" once medicines are entered.</p>
+    <button type="submit" class="btn primary" id="mappingSave">Save mapping</button>
+    <button type="button" class="btn" id="mappingCancel" hidden>Cancel edit</button>
+  </form>
+</section>
+<p class="muted">Excel columns: <b>Final Diagnosis</b>, <b>Medicines (Rx)</b>, <b>Advice</b>, <b>Review After</b> (also accepts "Review after (optional)"). Blank medicines are allowed. Uploading or restoring replaces your current mappings, including manual edits.</p>
+{% endif %}
+<div class="row-actions">
+  <input type="file" id="xlFile" accept=".xlsx" aria-label="Choose an Excel workbook" {% if not can_write %}hidden{% endif %}>
+  <button class="btn primary" id="xlUpload" {% if not can_write %}hidden{% endif %}>Validate and upload</button>
+  <button class="btn" id="xlDownloadActive">Download current</button>
+</div>
+<div id="problems" class="alert" hidden></div>
+
+<h3>Current data <small id="activeInfo" class="muted"></small></h3>
+<label for="filter" class="field-label">Search current data</label>
+<input id="filter" type="search" class="filter" placeholder="Search diseases, medicines or symptoms">
+<div class="table-wrap" tabindex="0" aria-label="Current dataset"><table id="activeTable" aria-label="Current data"></table></div>
+
+<h3>Uploaded file history</h3>
+<div class="table-wrap" tabindex="0" aria-label="Uploaded file history"><table id="versionTable" aria-label="Uploaded file history"></table></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dataset.js') }}"></script>{% endblock %}

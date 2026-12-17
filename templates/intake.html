@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block body_class %}intake-page{% endblock %}
+{% block content %}
+<div class="toolbar no-print" id="toolbar">
+  <div class="tgroup">
+    <button class="btn small" id="btnPatient">Select patient</button>
+    <span class="chip" id="patientChip">No patient selected</span>
+    <button class="btn small" id="btnClearPatient" hidden>Clear</button>
+    <button class="btn small" id="btnHistory" disabled>Past visits</button>
+  </div>
+  <div class="tgroup" role="group" aria-label="Writing mode">
+    <button class="btn small mode active" data-mode="type">Type</button>
+    <button class="btn small mode" data-mode="pen">Pen</button>
+    <button class="btn small mode" data-mode="erase">Eraser</button>
+    <input type="color" id="penColor" value="#1a1a1a" title="Pen colour">
+    <label class="inl">Pen <input type="range" id="penSize" min="1" max="12" value="2"></label>
+    <label class="inl">Eraser <input type="range" id="eraseSize" min="6" max="60" value="20"></label>
+    <button class="btn small" id="btnUndo">Undo</button>
+    <button class="btn small" id="btnClearDraw">Clear drawing</button>
+  </div>
+  <div class="tgroup">
+    <button class="btn small" id="btnFonts">Fonts</button>
+    <button class="btn small" id="btnPhrases">Quick phrases</button>
+    <button class="btn small" id="btnDx">Possible diagnosis</button>
+  </div>
+  <div class="tgroup">
+    <button class="btn small" id="btnNew">New</button>
+    <button class="btn small primary" id="btnSave">Save to record</button>
+    <button class="btn small" id="btnDownload">Save editable copy</button>
+    <label class="btn small">Open copy <input type="file" id="fileOpen" accept=".json,application/json" hidden></label>
+  </div>
+  <div class="tgroup">
+    <label class="inl">Page <select id="pageSelect" aria-label="Select prescription page"><option value="0">1</option></select></label>
+    <span id="pageCount" class="muted small-text">1 page</span>
+    <button class="btn small" id="btnAddPage">Add page</button>
+    <button class="btn small" id="btnRemovePage" disabled>Remove page</button>
+  </div>
+  <div class="tgroup">
+    <label class="inl">Print
+      <select id="printMode">
+        <option value="notes">Notes only (pre-printed paper)</option>
+        <option value="paper">Notes on uploaded paper</option>
+        <option value="full">Hospital template + notes</option>
+      </select>
+    </label>
+    <label class="inl"><input type="checkbox" id="guideToggle"> Paper guide</label>
+    <button class="btn small primary" id="btnPrint">Print / Save PDF</button>
+    <a class="btn small" href="{{ url_for('pages.paper') }}">Edit paper layout</a>
+    <span id="templateNotice" class="muted small-text" role="status">Loading hospital template…</span>
+  </div>
+</div>
+
+<div id="fontPanel" class="popover no-print" hidden>
+  <h4>Headings</h4>
+  <label>Font <select id="hf"></select></label>
+  <label>Size <input type="number" id="hs" min="10" max="30"></label>
+  <h4>Writing</h4>
+  <label>Font <select id="wf"></select></label>
+  <label>Size <input type="number" id="ws" min="10" max="30"></label>
+  <button class="btn small primary" id="fontSave">Apply and save</button>
+</div>
+
+<div class="workspace">
+  <aside class="phrases no-print" id="phrasePanel" hidden>
+    <div class="phead">
+      <strong>Quick phrases</strong>
+      <button class="btn tiny" id="phraseEdit">Edit</button>
+    </div>
+    <div class="side-content" tabindex="0" aria-label="Quick phrases">
+      <div id="phraseList"></div>
+      <div id="phraseTools" hidden>
+        <input id="phraseNew" placeholder="New phrase" maxlength="120">
+        <button class="btn tiny" id="phraseAdd">Add</button>
+        <button class="btn tiny" id="phraseReset">Reset to defaults</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="sheet-wrap" id="sheetViewport" aria-label="Prescription editor" tabindex="0">
+    <p id="pageOverflow" class="alert no-print" role="alert" hidden></p>
+    <div id="sheet" class="rx-page">
+      <div class="paperbg" id="paperBg"></div>
+      <div id="rxLogo" class="rx-logo template-branding"></div>
+      <div id="rxHeader" class="rx-header template-branding"></div>
+      <div id="rxPatient" class="rx-patient"></div>
+      <div id="rxFooter" class="rx-footer template-branding"></div>
+      <div id="rxPageNumber" class="page-number"></div>
+      <div id="hdr"></div>
+      <div id="body"></div>
+      <div id="ftr"></div>
+      <canvas id="draw"></canvas>
+    </div>
+    <div id="continuationPages"></div>
+  </section>
+
+  <aside class="dx no-print" id="dxPanel" hidden>
+    <div class="phead"><strong>Possible diagnosis</strong><button class="btn tiny" id="dxClose">Close</button></div>
+    <div class="side-content" tabindex="0" aria-label="Symptom review and disease suggestions">
+    <p class="muted small-text">First recognize mentions in typed complaints and history. Select only symptoms and risk factors that apply to this patient; mentions such as "no pain" are not automatically excluded. Review the selection before showing diseases.</p>
+    <button class="btn small" id="dxRun">Recognize symptoms</button>
+    <div id="dxRecognized"></div>
+    <button class="btn small primary" id="dxConfirm" disabled>Confirm selection &amp; show diseases</button>
+    <p class="muted small-text">Disease suggestions are matches for review. "Load Rx" uses your personal medicine mappings.</p>
+    <div id="dxList"></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/prescription-template.js') }}"></script>
+<script src="{{ url_for('static', filename='js/intake.js') }}"></script>
+{% endblock %}

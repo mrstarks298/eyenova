@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - EyeNova</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <form class="login-card" id="loginForm" method="post">
+    <h1>EyeNova</h1>
+    <p class="muted">Sign in to your clinic account</p>
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+    <label for="loginId">User ID</label>
+    <input id="loginId" name="user_id" value="{{ request.form.get('user_id', '') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus aria-describedby="loginIdHelp">
+    <p id="loginIdHelp" class="muted small-text">Use the User ID created by your administrator.</p>
+    <label for="loginPassword">Password</label>
+    <div class="password-field">
+      <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn small" id="passwordToggle" type="button" aria-controls="loginPassword" aria-pressed="false">Show</button>
+    </div>
+    <button class="btn primary" id="loginSubmit" type="submit">Sign in</button>
+    <p class="muted small-text">Forgot your password? Ask the administrator to reset it.</p>
+  </form>
+  <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

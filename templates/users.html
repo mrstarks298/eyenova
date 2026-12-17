@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Users &amp; Backup</h1>
+
+{% if user.role == 'admin' %}
+<section class="panel">
+  <h3>Create account</h3>
+  <form id="createUserForm">
+  <div class="grid4">
+    <label>Full name <input id="uName" autocomplete="off" required></label>
+    <label>User ID <input id="uId" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+    <label>Role <select id="uRole"><option value="doctor">Doctor</option><option value="staff">Staff (panel pending)</option><option value="admin">Admin</option></select></label>
+    <label>Password <input id="uPass" type="password" autocomplete="new-password" minlength="8" required aria-describedby="accountHelp"></label>
+  </div>
+  <p id="accountHelp" class="muted small-text">The User ID is their login name. Passwords need at least 8 characters, one letter and one number.</p>
+  <button class="btn primary" id="uCreate" type="submit">Create account</button>
+  <p id="accountCreated" class="form-status" role="status" hidden></p>
+  </form>
+  <h3>Accounts</h3>
+  <div class="table-wrap"><table id="userTable"></table></div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h3>Change my password</h3>
+  <form id="passwordForm">
+  <div class="grid4">
+    <label>Current password <input id="pCur" type="password" autocomplete="current-password" required></label>
+    <label>New password <input id="pNew" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Confirm new password <input id="pConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
+  </div>
+  <p class="muted small-text">Use at least 8 characters, including one letter and one number.</p>
+  <button class="btn" id="pSave" type="submit">Change password</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h3>Backup</h3>
+  <p class="muted">Downloads records as JSON, including medicine mappings and hospital templates. Doctors receive their own prescriptions, medicine mappings, hospital details and logo, settings and account, plus shared symptoms and the patient directory. Admins receive all records. Password hashes are excluded. Restoring from backup is not built yet.</p>
+  <a class="btn primary" href="/api/backup">Download backup</a>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/users.js') }}"></script>{% endblock %}

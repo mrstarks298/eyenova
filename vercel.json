@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python -c \"import shutil; shutil.copytree('static', 'public/static', dirs_exist_ok=True)\"",
+  "functions": {
+    "app.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{tests/**,document/**,migrations/**,schema.sql,seed.py,.env,.env.*,README.md}"
+    }
+  }
+}
