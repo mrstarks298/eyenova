@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "flask",
   "buildCommand": "python -c \"import shutil; shutil.copytree('static', 'public/static', dirs_exist_ok=True)\"",
   "functions": {
     "app.py": {
