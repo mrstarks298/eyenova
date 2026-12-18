@@ -70,7 +70,7 @@ def update_rx(rid):
         return jsonify(error=str(exc)), 400
     # Doctors may only edit their own prescriptions
     res = (supabase.table("prescriptions").update(
-        {**cleaned, "updated_at": datetime.now(timezone.utc).isoformat()})
+        {**cleaned, "mentor_document": None, "updated_at": datetime.now(timezone.utc).isoformat()})
         .eq("id", rid).eq("doctor_id", session["user"]["id"])
         .eq("patient_id", d["patient_id"]).execute())
     if not res.data:

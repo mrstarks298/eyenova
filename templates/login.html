@@ -1,27 +1,11 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - EyeNova</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body class="login-body">
-  <form class="login-card" id="loginForm" method="post">
-    <h1>EyeNova</h1>
-    <p class="muted">Sign in to your clinic account</p>
-    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
-    <label for="loginId">User ID</label>
-    <input id="loginId" name="user_id" value="{{ request.form.get('user_id', '') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus aria-describedby="loginIdHelp">
-    <p id="loginIdHelp" class="muted small-text">Use the User ID created by your administrator.</p>
-    <label for="loginPassword">Password</label>
-    <div class="password-field">
-      <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
-      <button class="btn small" id="passwordToggle" type="button" aria-controls="loginPassword" aria-pressed="false">Show</button>
-    </div>
-    <button class="btn primary" id="loginSubmit" type="submit">Sign in</button>
-    <p class="muted small-text">Forgot your password? Ask the administrator to reset it.</p>
-  </form>
-  <script src="{{ url_for('static', filename='js/login.js') }}"></script>
-</body>
-</html>
+<!doctype html><html lang="en" class="sh-on"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EyeNova – Sign in</title><link rel="stylesheet" href="{{ url_for('static',filename='css/mentor.css') }}"></head>
+<body><div id="shell"><div class="sh-login"><form class="sh-lbox" id="loginForm" method="post">
+<div class="lg"><img src="{{ url_for('static',filename='img/mentor-logo.png') }}" alt="EyeNova logo"></div><h1>EyeNova</h1><div class="sub">Sign in to your clinic account</div>
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+<label class="f" for="loginId">User ID<input id="loginId" name="user_id" value="{{ request.form.get('user_id','') }}" autocomplete="username" autocapitalize="off" required autofocus></label>
+<label class="f" for="loginPassword">Password<div class="password-field"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button class="sh-btn ghost sm" id="passwordToggle" type="button" aria-controls="loginPassword" aria-pressed="false">Show</button></div></label>
+<div class="acts"><button class="sh-btn" id="loginSubmit">Sign in</button><button class="sh-btn ghost" id="forgotButton" type="button">Forgot password</button></div>
+<p class="sh-mut">Use your existing account. The administrator creates new doctor and staff accounts.</p></form></div></div>
+<div id="modal" role="dialog" aria-modal="true"></div><div id="toast"></div>
+<script src="{{ url_for('static',filename='js/common.js') }}"></script><script src="{{ url_for('static',filename='js/login.js') }}"></script><script src="{{ url_for('static',filename='js/mentor-login.js') }}"></script>
+</body></html>

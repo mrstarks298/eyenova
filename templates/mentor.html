@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" class="sh-on"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EyeNova – Clinic</title><link rel="stylesheet" href="{{ url_for('static', filename='css/mentor.css') }}"></head>
+<body class="mode-type">
+<div id="intake" inert>
+
+<div id="toolbar">
+  <button id="bDash" title="Back to the dashboard">◀ Dashboard</button>
+  <button id="bPat" title="Choose the patient this prescription is for">Select patient</button><span id="pChip" class="tl"></span>
+  <button id="bSaveRec" title="Keep the diagnosis and Rx in this patient's record so staff can dispense">Save to patient record</button>
+  <div class="sep"></div>
+  <button id="bType" class="active" title="Type text">Type</button>
+  <button id="bDraw" title="Freehand pen">Pen</button>
+  <button id="bErase" title="Erase strokes">Eraser</button>
+  <input type="color" id="color" value="#1a237e" title="Pen colour">
+  <input type="range" id="size" min="1" max="8" step="0.5" value="2.5" title="Pen thickness">
+  <input type="range" id="esize" min="8" max="80" step="2" value="24" title="Eraser size">
+  <button id="bUndo">Undo</button>
+  <button id="bClear">Clear page</button>
+  <div class="sep"></div>
+  <button id="bHistory">Past visits</button><button id="bAddPage">Add page</button><button id="bRemovePage">Remove last page</button>
+  <button id="bNew">New</button>
+  <button id="bSavePdf" title="Save as PDF">Save PDF</button>
+  <button id="bSave" title="Save an editable copy: double-click it later to reopen this page with the prescription">Save for editing</button>
+  <label class="btn">Open<input type="file" id="fOpen" accept=".html,.json,text/html,application/json" hidden></label>
+  <div class="sep"></div>
+  <div class="sep"></div>
+  <span class="tgrp"><span class="tl">Headings</span><select id="labFont" title="Font for Chief complaints, Visual Acuity etc."></select><select id="labSize" title="Size for the headings"></select></span>
+  <span class="tgrp"><span class="tl">Writing</span><select id="fFont" title="Font for what the doctor writes"></select><select id="fSize" title="Size for what the doctor writes"></select></span>
+  <div class="sep"></div>
+  <a class="mentor-link" href="/paper">Paper designer / Test PDF</a><button id="bTemplate">Use saved hospital template</button>
+  <label class="chk"><input type="checkbox" id="guide" checked> Show stationery guide</label>
+  <button id="bDdx" title="Possible diagnoses from the chief complaint and history">Diagnosis</button>
+  <label class="btn" title="Load the symptoms Excel or the Rx Excel">Load Excel<input type="file" id="xlFile" accept=".xlsx" hidden></label><span id="xlStat" class="tl"></span>
+  <label class="chk"><input type="checkbox" id="showphr" checked> Quick phrases</label>
+  <button id="bPhr" title="Add or remove the phrases in the side panels">Edit phrases</button>
+  <label class="chk" title="Tick to print the header and footer of the prescription paper as well as the notes; leave it empty to print only the notes on pre-printed paper"><input type="checkbox" id="prHdr" autocomplete="off"> Print header and footer</label>
+  <button id="bPrint" title="Print the notes (and the header and footer if ticked)">Print notes</button>
+</div>
+
+<p id="mentorNotice" role="status"></p><div id="mentorPhrases"></div>
+<template id="tform-tpl"><div class="tform"><div class="lab wide">Chief complaints:</div><div class="f gap" contenteditable="true" style="min-height:96px"></div><div class="lab wide">Systemic illness History</div><div class="f gap" contenteditable="true" style="min-height:48px"></div><div class="lab wide">Ocular surgical history:</div><div class="f gap" contenteditable="true" style="min-height:48px"></div><div class="lab gap" style="grid-row:span 2">Visual Acuity</div><div class="tag">/&nbsp;OD</div><div class="f" contenteditable="true"></div><div class="tag gap">\&nbsp;OS</div><div class="f gap" contenteditable="true"></div><div class="lab gap" style="grid-row:span 2">Anterior segment<br>&nbsp;&nbsp;&nbsp;&nbsp;(SLE)</div><div class="tag">/&nbsp;OD</div><div class="f" contenteditable="true"></div><div class="tag gap">\&nbsp;OS</div><div class="f gap" contenteditable="true"></div><div class="lab gap" style="grid-row:span 2">Acceptance</div><div class="tag">/</div><div class="f" contenteditable="true"></div><div class="tag gap">\</div><div class="f gap" contenteditable="true"></div><div class="lab gap" style="grid-row:span 2">Fundus</div><div class="tag">/&nbsp;OD</div><div class="f" contenteditable="true"></div><div class="tag gap">\&nbsp;OS</div><div class="f gap" contenteditable="true"></div><div class="lab wide">Impressions:</div><div class="f gap" contenteditable="true" style="min-height:34px"></div><div class="lab wide">Rx</div><div class="f" contenteditable="true" style="min-height:120px"></div></div></template>
+<aside id="ddx" aria-label="Diagnosis">
+  <div class="dh"><h3>Possible diagnosis</h3><button id="ddxClose" title="Close">Close ✕</button></div>
+  <div class="dbody"><ol id="ddxR"></ol></div>
+</aside>
+<div id="ecur"></div>
+<div class="pagelabel">The paper below is a faint guide. Only the notes print, unless "Print header and footer" is ticked.</div>
+<div class="page front">
+  <img class="fmtimg" alt="">
+  <div class="guide">
+    <div class="bar l"></div><div class="bar r"></div>
+    <img class="logo" alt="Eye Nova logo" src="{{ url_for('static', filename='img/mentor-logo.png') }}">
+    <div class="brand"><div class="t1">Eye Nova</div><div class="t2">Good Sight is Everyone's Right</div></div>
+    <div class="hosp"><h1>EYE NOVA HOSPITAL</h1><p>C/o.Acheso Rural Healthcare Pvt. Ltd.<br>Gondia Road, Amgaon, MH 441902<br>Mob.9309382146, 9588609359</p></div>
+    <div class="doc"><h2>Dr. Shruti Doye (डॉ.श्रुती डोये)</h2><p>M.B.B.S., M.S. (Ophthalmology) CCDR<br>Phacorefractive Surgeon<br>(Sankara Eye Hospital, Bengaluru)<br>MCI/13-48965</p></div>
+    <div class="gbox"></div>
+    <span class="gl" style="left:10.1mm;top:58.7mm">Name :</span><span class="gl" style="left:10.1mm;top:63.6mm">Age :</span>
+    <span class="gl" style="left:10.1mm;top:68.5mm">Address :</span><span class="gl" style="left:10.1mm;top:73.4mm">Referred by :</span>
+    <span class="gl" style="left:130mm;top:60.6mm">Date :</span>
+    <div class="footbar"></div>
+  </div>
+
+  <input class="pv" autocomplete="off" id="f_name" style="left:23.5mm;top:56.2mm;width:104mm">
+  <input class="pv" autocomplete="off" id="f_date" title="Used for the saved file name only; not printed" style="left:142mm;top:58.1mm;width:62mm">
+  <input class="pv" autocomplete="off" id="f_age" style="left:21mm;top:61.1mm;width:60mm">
+  <input class="pv" autocomplete="off" id="f_address" style="left:28mm;top:66mm;width:176mm">
+  <input class="pv" autocomplete="off" id="f_ref" style="left:33mm;top:70.9mm;width:100mm">
+
+  <div class="wbody">
+    <div class="typed" contenteditable="false" spellcheck="false"></div>
+    <canvas class="canvas"></canvas>
+  </div>
+</div>
+
+</div>
+<div id="shell"></div><div id="modal" role="dialog" aria-modal="true"></div><div id="toast" class="no-print"></div>
+
+<script id="mentor-bootstrap" type="application/json">{{ {'user':user,'screen':start_screen}|tojson }}</script>
+<script>window.MENTOR_BOOT=JSON.parse(document.getElementById('mentor-bootstrap').textContent);</script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/prescription-template.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mentor-diagnosis.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mentor-editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mentor-shell.js') }}"></script>
+</body></html>

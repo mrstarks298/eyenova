@@ -4,7 +4,8 @@ from db import supabase, log_action
 from auth import login_required, is_locked, record_fail, clear_fails
 
 bp = Blueprint("pages", __name__)
-DOCTOR_SIDE = ["doctor", "admin"]   # staff panel is a later phase
+DOCTOR_SIDE = ["doctor", "admin"]
+APP_ROLES = ["doctor", "staff", "admin"]
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -23,8 +24,8 @@ def login():
     if not user or not user["is_active"] or not check_password_hash(user["password_hash"], pw):
         record_fail(uid)
         return render_template("login.html", error="Invalid ID or password."), 401
-    if user["role"] not in DOCTOR_SIDE:
-        return render_template("login.html", error="Staff panel is not available yet."), 403
+    if user["role"] not in APP_ROLES:
+        return render_template("login.html", error="This account cannot use the app."), 403
 
     clear_fails(uid)
     session.clear()
@@ -47,15 +48,21 @@ def _page(template, title):
 
 
 @bp.route("/")
-@login_required(DOCTOR_SIDE)
+@login_required(APP_ROLES)
 def dashboard():
-    return _page("dashboard.html", "Dashboard")
+    return render_template('mentor.html', user=session['user'], start_screen='dash')
 
 
 @bp.route("/intake")
 @login_required(["doctor"])        # only doctors write prescriptions
 def intake():
-    return _page("intake.html", "Patient Intake")
+    return render_template('mentor.html', user=session['user'], start_screen='intake')
+
+
+@bp.route('/advanced-intake')
+@login_required(['doctor'])
+def advanced_intake():
+    return _page('intake.html', 'Advanced Patient Intake')
 
 
 @bp.route("/paper")

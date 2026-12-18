@@ -6,6 +6,7 @@ from routes_clinical import bp as clinical_bp
 from routes_data import bp as data_bp
 from routes_admin import bp as admin_bp
 from routes_templates import bp as templates_bp
+from routes_mentor import bp as mentor_bp
 
 
 def create_app():
@@ -37,7 +38,7 @@ def create_app():
         # Hosting liveness check; no secrets or database records are returned.
         return jsonify(status='ok')
 
-    for bp in (pages_bp, clinical_bp, data_bp, admin_bp, templates_bp):
+    for bp in (pages_bp, clinical_bp, data_bp, admin_bp, templates_bp, mentor_bp):
         app.register_blueprint(bp)
     return app
 

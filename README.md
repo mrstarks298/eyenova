@@ -1,180 +1,136 @@
+# EyeNova — mentor application, connected to Supabase
 
-# EyeNova
+This deployable version starts from `document/reference/eyenova_prescription_printonlynotes (2).html`, supplied by the mentor. It keeps that application's stationery, prescription controls, doctor/staff dashboard and staff workflow. Browser-local accounts and IndexedDB records have been replaced with the existing Flask/Supabase backend.
 
-Doctor and patient records using Python, Flask, Supabase PostgreSQL, and plain HTML, CSS and JavaScript. Excel import/export uses `openpyxl`; Gunicorn serves Flask on Render. Local development requires no frontend build step. Vercel's build only copies static assets. There is no FastAPI, OCR, vector database or AI model in this application.
+The earlier application remains separate in the parent workspace. The mentor version also includes the hospital paper designer, Test PDF, private editable medicine mappings, symptom confirmation, continuation pages, and an optional Advanced Intake route. See [FEATURES.md](FEATURES.md) for the feature-by-feature review.
 
-## Run locally
+Python, Flask, plain HTML/CSS/JavaScript, Supabase, `openpyxl`, and Gunicorn are used. No FastAPI, OCR service, AI model or frontend framework is required.
+
+## Update your existing Supabase database first
+
+Run **[migrations/004_mentor_staff.sql](migrations/004_mentor_staff.sql)** in the Supabase SQL editor. It assumes migrations 002 and 003 are already applied, as in the current EyeNova database.
+
+The migration adds staff tables and a few columns; it does not drop or recreate existing accounts, patients, prescriptions, medicine mappings or hospital templates. It is safe to apply again. Existing passwords continue to work.
+
+Do **not** run `schema.sql` against your existing database. That file is only for a new empty Supabase project and includes all four migrations' final structures. Do not run `seed.py` again if your admin account already exists.
+
+New tables:
+
+| Table | Purpose |
+| --- | --- |
+| `patient_queue` | One entry per patient per Indian calendar day, with an atomic queue number |
+| `dispensing` | Saved prescription line, medicine, dosage, quantity, staff actor and time |
+| `bills` | Patient, unique bill number, charges in integer paise, generated total and staff actor |
+| `prescription_formats` | Per-doctor paper-upload versions, image data URL and confirmed writing region |
+| `mentor_counters` | Transactional patient, queue and bill numbering |
+
+Additional columns store the optional masked Aadhaar reference, the complete mentor-editor document, a hashed recovery code, and per-doctor font/phrase/active-paper preferences. Full Aadhaar numbers are not stored; only an HMAC and the last four digits are kept. The HMAC uses the Flask secret, so keep that secret stable across deployments.
+
+## Vercel deployment
+
+1. Upload this folder's **contents** to your GitHub repository. `app.py`, `requirements.txt`, and `vercel.json` must be at the repository root. Include `.python-version`, `.gitignore`, `.vercelignore`, and `.env.example`.
+2. Import the repository into Vercel. Root Directory: **`./`**. Framework: **Flask**. `vercel.json` explicitly sets `"framework": "flask"`; retain this setting to avoid the unmatched `app.py` function error.
+3. Add the following environment variables in Vercel. Use your existing Supabase values and stable Flask secret; never upload `.env`.
+
+| Variable | Value |
+| --- | --- |
+| `APP_ENV` | `production` |
+| `FLASK_SECRET_KEY` | Your existing long random secret |
+| `SUPABASE_URL` | Your existing Supabase project URL |
+| `SUPABASE_SERVICE_KEY` | Your existing backend secret/service-role key |
+
+4. Deploy. `/health` should return `{"status":"ok"}`. It checks Flask liveness, not database connectivity. Open `/login` and use your existing admin account.
+5. In **Users & backup**, create a Staff account and any needed Doctor accounts. Sign in separately as each role to test the full workflow.
+
+Vercel hosts the pages and backend together; Supabase holds the records. Render is optional, not an additional required host. `render.yaml` remains available if you prefer a Render deployment. Vercel builds copy `static/` into `public/static/` for its CDN, preserving existing asset URLs.
+
+Uploaded paper/logo images are limited to 2 MB each. Vercel requests are capped at 4 MiB in Flask. Backups use a streaming JSON response, but very large datasets still face host duration and memory limits. Credentials, tests, original HTML and SQL scripts are excluded from the Vercel upload/bundle. Original workbook downloads are intentionally served from `static/workbooks/`.
+
+## Local development
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
-```
-
-Skip copying `.env.example` if `.env` already contains your credentials. Fill in `FLASK_SECRET_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_KEY`. The Supabase secret/service key stays in Flask; the browser never receives it.
-
-For a **new, empty database**, run [schema.sql](schema.sql) in the Supabase SQL editor. Then run `python seed.py` once to create the first administrator. `python seed.py --demo` optionally creates sample accounts/patients; normal startup never seeds data.
-
-For an **existing database**, keep its records and apply only missing migrations:
-
-- [002_doctor_medicines.sql](migrations/002_doctor_medicines.sql): private doctor medicine mappings and shared symptom imports. This replaces the old dataset functions in migration 001.
-- [003_prescription_templates.sql](migrations/003_prescription_templates.sql): hospital templates and continuation pages.
-
-Do not rerun the full schema against an existing database. Do not apply migration 001 after 002; it contains superseded dataset functions. Flask reads and writes tables; SQL creates them.
-
-Start the development server:
-
-```bash
+# Fill .env with your own existing configuration.
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`. This command uses Flask's development server and debug mode.
+Do not overwrite an existing configured `.env`. For a genuinely new empty database, run `schema.sql`, then `python seed.py` once to create the first admin. The app never seeds data or changes tables during deployment/startup.
 
-## Deploy
+The production entrypoint is `app:app`. Render starts it with Gunicorn; Vercel imports it directly. HTTPS cookies and debug-off behavior are enabled in production.
 
-Choose **Render + Supabase** or **Vercel + Supabase**. One host serves both Flask pages and API routes; you do not need Render behind Vercel. Supabase remains the existing database, including doctor accounts and templates. No database migration is needed for these hosting changes.
+## Clinic workflow
 
-### Render: recommended for a demo of the current app
+1. **Admin:** maintain accounts and the shared symptom/disease workbook. Doctor-specific Rx mappings and paper templates remain private to that doctor.
+2. **Staff registration:** enter name, surname, age/sex, village and mobile. Aadhaar is optional. The server detects duplicates, generates the date-based Patient ID and adds the patient to today's queue in one transaction.
+3. **Staff follow-up:** find an existing patient by ID or name/mobile and add them to today's queue. A patient already queued that day is not added twice. Queue dates use `Asia/Kolkata`.
+4. **Doctor intake:** select a patient and write complaints, history, eye findings, impressions and Rx. Use the mentor's Type/Pen/Eraser/Undo controls or quick phrases.
+5. **Diagnosis assistance:** recognize mentions, explicitly confirm relevant symptoms/risk factors, then select a disease. Final diagnosis loads only the signed-in doctor's saved Rx mapping when available. Doctors can always type medicines directly. This is workbook matching, not an AI diagnosis.
+6. **Paper:** by default the built-in mentor stationery uses Letter size and prints notes only. Tick **Print header and footer** for full stationery. Paper Upload finds a candidate blank region using image pixels; the doctor reviews/adjusts it and saves a private version. Paper designer provides manual details/logo/layout/Test PDF on A4. An explicitly selected scan takes precedence over the saved manual template; **Use saved hospital template** switches back.
+7. **More pages:** Add page creates continuation notes with separate drawing surfaces. Up to 20 pages are supported. Move overflowing notes manually; PDF/printing warns instead of silently clipping them.
+8. **Save/reopen:** Save to patient record stores all fields, page HTML and pressure strokes in the existing `prescriptions` table. Past visits reopens the author's saved mentor document. Save PDF creates a browser-generated PDF; Save for editing creates a standalone HTML copy that reopens offline. Staff/database actions are unavailable in that offline file.
+9. **Dispense:** staff finds the patient, selects a saved prescription, ticks medicines and enters quantities. Flask derives medicine names/doses from the saved Rx, and the entire selection is committed atomically. A line can be dispensed once. After dispensing, the Rx text is protected from changes; the doctor starts a new visit for a changed prescription.
+10. **Bill:** staff enters consulting, procedure and medicine charges. The server allocates the bill number and computes the total in paise. Earlier bills can be viewed and receipts printed. Billing is manual; dispensing does not automatically calculate medicine prices.
+11. **Daily reports:** staff chooses a date and views dispensed medicines or bills. Excel downloads include medicine totals or charge totals in a second sheet.
+12. **Accounts/backup:** admin creates, disables and resets accounts. Each user can change their password or generate a recovery code after confirming the current password. Recovery rotates the code. Doctor/admin can export the database records; passwords and recovery hashes are excluded. Backup restore is not implemented.
 
-1. Put this project in a private GitHub/GitLab repository. Keep `.env` out of Git.
-2. In Render, create a **Blueprint** from the repository. [render.yaml](render.yaml) creates one Free Python Web Service and generates its session secret. It does not create another database.
-3. Enter `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` when prompted. Use the backend secret/service key from your existing Supabase project.
-4. Deploy. Visit `/health` for `{"status":"ok"}`, then `/login` and use an existing account. The health route checks that Flask responds, not Supabase availability.
-
-Alternatively, create a Web Service manually with these settings:
-
-| Setting | Value |
-| --- | --- |
-| Root directory | Folder containing `app.py` and `requirements.txt` |
-| Build command | `pip install -r requirements.txt` |
-| Start command | `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60` |
-| Health check | `/health` |
-| Environment | `APP_ENV=production`, `FLASK_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
-
-For manual creation, generate a secret locally with `python -c "import secrets; print(secrets.token_hex(32))"` and paste it into Render's environment settings. Keep the secret stable across redeploys; changing it logs everyone out. The `.python-version` file selects Python 3.12.
-
-Render's free service sleeps after 15 idle minutes and can take about a minute to resume. Its documentation describes free instances as suitable for previews rather than production. [Render free-service details](https://render.com/docs/free), [Flask deployment](https://render.com/docs/deploy-flask).
-
-### Vercel: alternative for a personal demo
-
-1. Import the repository into Vercel. Set the project root to the folder containing `app.py`; select/check the **Flask** framework preset.
-2. Add `APP_ENV=production`, `FLASK_SECRET_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_KEY` in the project environment settings for the environments you deploy. Use a stable, randomly generated Flask secret as described above.
-3. Deploy using [vercel.json](vercel.json). Vercel detects `app` in `app.py`, installs `requirements.txt`, and runs the configured static-file copy. The generated `public/static/` serves the existing `/static/...` URLs; templates and JavaScript need no URL changes. [Vercel Flask guide](https://vercel.com/docs/frameworks/backend/flask).
-4. Check `/health`, `/login`, and `/static/css/style.css`. Sign in, save a hospital template, reopen Intake, then test Save to record and Print / Save PDF with sample data.
-
-`.vercelignore` excludes local environment files, virtual environments, source workbooks and SQL scripts from upload. [vercel.json](vercel.json) also excludes non-runtime files from the function. Set credentials in the dashboard; do not upload `.env`.
-
-Vercel Hobby is for personal, non-commercial use. A commercial SaaS needs an eligible paid plan. [Hobby plan terms](https://vercel.com/docs/plans/hobby).
-
-Vercel has default 4.5 MB function request/response limits. This app caps Vercel requests at 4 MiB to return a useful error before the platform limit. A 2 MB logo fits, but large multi-page stroke payloads or JSON backups can exceed platform limits. Prefer Render for larger imports/exports. [Function limits](https://vercel.com/docs/functions/limitations).
-
-### Hosting behavior
-
-- HTTPS session cookies are enabled when `APP_ENV=production`, `VERCEL=1`, or `RENDER=true`. Local HTTP development keeps them disabled. Hosted entrypoints do not start the Flask debug server.
-- Uploads, templates and clinical records go to Supabase. PDF generation stays in the browser. A persistent disk or separate PDF server is unnecessary for the current features.
-- Apply missing SQL migrations and create the first admin before deployment. Builds and restarts do not run `seed.py` or modify the schema.
-- Login attempt counters currently live in process memory. They reset on restarts/cold starts and are not shared between serverless instances. This is not a durable distributed login limit.
-- Hosting configuration does not add clinic isolation or historical prescription snapshots. The current boundaries below still apply; use sample data for a public demo.
-
-## Database flow
+## Data flow and relationships
 
 ```mermaid
 flowchart LR
-    Browser[HTML / CSS / JavaScript] -->|Session cookie + JSON requests| Flask[Flask routes]
-    Flask -->|Validate active account and role| Accounts[(users)]
-    Flask -->|Backend service key| DB[(Supabase PostgreSQL)]
-    DB --> Settings[Doctor settings and hospital templates]
-    DB --> Clinical[Patients and prescriptions]
-    DB --> Knowledge[Shared symptoms and private medicine mappings]
-    Flask --> Audit[(audit_log)]
+    UI[Mentor HTML / CSS / JavaScript] -->|Session cookie + JSON| Flask[Flask: active-account and role checks]
+    Flask -->|Backend-only service key| DB[(Existing Supabase database)]
+    Staff[Staff registration] --> Patients[patients]
+    Patients --> Queue[patient_queue]
+    Doctor[Doctor intake] --> Rx[prescriptions]
+    Patients --> Rx
+    Rx --> Disp[dispensing]
+    Patients --> Bills[bills]
+    Disp --> Reports[Daily reports / Excel]
+    Bills --> Reports
+    Designer[Paper designer / upload] --> Paper[doctor_prescription_templates / prescription_formats]
+    Paper --> Doctor
 ```
-
-All application tables have RLS enabled. Browser roles have no application access policies. Flask uses the privileged backend key, so ownership and role checks in Flask are essential. Authentication uses the application's `users` table and a signed Flask session, rather than Supabase Auth.
-
-| Table | Stored data | Relationships and current access |
-| --- | --- | --- |
-| `users` | UUID, login ID, full name, password hash, role, active status, creation date | Admin creates accounts. `id` identifies the doctor in other tables. Passwords are hashed. |
-| `patients` | Patient code, name, age, sex, village, mobile | Shared patient directory. No doctor or clinic ownership column currently exists. |
-| `prescriptions` | Exam fields as JSON, pen strokes, final diagnosis, Rx text, continuation pages, timestamps | `patient_id → patients.id`; `doctor_id → users.id`. Only the author can update a prescription. Current history/detail reads are shared between doctors. |
-| `doctor_prescription_templates` | Hospital name, address, phone, doctor display name, qualifications, registration number, footer, Base64 logo, block positions, section order | One row per doctor: `doctor_id → users.id` is the primary key. Doctors read/update their own row. |
-| `doctor_settings` | Fonts, quick phrases, optional scanned pad, legacy header/footer | One row per doctor: `doctor_id → users.id`. |
-| `doctor_rx_mappings` | Disease name/key, medicines, advice, review interval | Many rows per doctor. Unique `(doctor_id, diagnosis_key)`. Doctors read/write only their own mappings. |
-| `dataset_versions` | Uploaded Excel rows as JSON, filename, version, active flag, uploader | `kind=diagnosis, doctor_id=NULL`: shared symptoms/diseases maintained by admin. `kind=rx, doctor_id=<doctor>`: private medicine import versions. `uploaded_by → users.id`. |
-| `audit_log` | Actor UUID, action, detail, timestamp | Written by Flask for account, prescription, template, dataset and backup actions. `user_id` is an actor ID, without a database foreign key. |
 
 ```mermaid
 erDiagram
-    users ||--o{ prescriptions : writes
-    patients ||--o{ prescriptions : has
+    users ||--o{ prescriptions : authors
+    users ||--o{ dispensing : dispenses
+    users ||--o{ bills : bills
+    users ||--o{ patient_queue : registers
+    patients ||--o{ prescriptions : receives
+    patients ||--o{ patient_queue : joins
+    patients ||--o{ bills : pays
+    prescriptions ||--o{ dispensing : supplies
     users ||--o| doctor_prescription_templates : owns
     users ||--o| doctor_settings : owns
+    users ||--o{ prescription_formats : owns
     users ||--o{ doctor_rx_mappings : owns
-    users ||--o{ dataset_versions : uploads
 ```
 
-Hospital details remain in the database across logout, browser closure and server restart. The logo is a PNG/JPEG data URL, with a 2 MB uploaded-image limit. Saving the template updates the existing doctor's row; it does not create a new table for that doctor. The doctor name on paper can differ from the account's full name.
-
-## Workflow
-
-1. **Administrator:** sign in and open Users & Backup. Create the doctor's account with a login ID and password. Staff accounts can be created, but the staff panel and patient-registration workflow are not integrated yet.
-2. **Shared symptoms:** admin opens Shared Symptoms & Diseases and uploads `document/eyenova_symptom_ailment_map.xlsx`. Upload validates the workbook and saves an active shared version in one database transaction. Copying a workbook into `document/` alone does not import it.
-3. **Doctor medicines:** doctor opens My Medicines and adds/edits disease-to-medicine mappings, or imports `document/eyenova_diagnosis_rx_template.xlsx`. Blank medicine rows are drafts and cannot be loaded as Rx suggestions. Importing/restoring a medicine version replaces that doctor's current mappings; manual edits are included in the current export.
-4. **Hospital template:** doctor opens Prescription Paper, enters details, uploads the logo and arranges the blocks. Auto align restores default positions. Test PDF previews the current design with a sample patient, including unsaved changes. It does not save the template or create a patient record. Click **Save template** to store the template in Supabase.
-5. **Intake:** open/reload Patient Intake. It fetches the signed-in doctor's template from `/api/prescription-template`, applies the saved section order and writing area, and selects **Hospital template + notes** when a saved template exists. The toolbar reports whether a saved template loaded. A designer tab's unsaved changes do not affect Intake; an already-open Intake tab needs a reload after saving a new layout.
-6. **Patient:** select an existing patient. Patient details and the current date populate the template. Patients must already exist in the shared directory until staff registration is integrated.
-7. **Examination:** type findings or use the pen/eraser. Quick phrases and font preferences are saved separately in `doctor_settings`.
-8. **Optional diagnosis assistance:** recognize symptoms in complaints/history, review the unchecked mentions, confirm findings and request disease suggestions. Matching uses normalized words/aliases from the shared workbook. The doctor chooses a diagnosis; Load Rx uses only that doctor's medicine mappings. Suggestions do not prescribe automatically. Notes changes invalidate the previous confirmation.
-9. **More pages:** Add page creates a continuation page with the same hospital layout, patient details and page numbering. Each page has separate notes and strokes. Maximum 20 pages total. Move overflowing notes manually; text does not automatically flow between pages.
-10. **Save to record:** exam, strokes, diagnosis, Rx and continuation pages are stored in `prescriptions` with the signed-in doctor's UUID and selected patient's UUID. Saving an opened record updates it. Saving a new visit creates a separate record.
-11. **Print / Save PDF:** choose the print mode and use the browser's print dialog. Full mode includes the hospital template; Notes only hides branding for pre-printed paper; Notes on uploaded paper uses the optional scanned pad. Printing does not save a database record, and generated PDFs are downloaded locally rather than stored in Supabase.
-12. **Reopen / export:** Past visits opens stored examination data. Save editable copy downloads a JSON file. Users & Backup exports JSON database data; doctor-specific tables are filtered to the current doctor, while the patient directory is shared. Password hashes and audit logs are not included. Backup restore is not implemented.
-
-```mermaid
-flowchart TD
-    A[Admin creates doctor] --> B[Doctor signs in]
-    B --> C[Set hospital details and logo]
-    C --> D[Test PDF and save template]
-    D --> E[Open Intake and select patient]
-    E --> F[Write examination notes]
-    F --> G[Confirm symptoms and choose diagnosis]
-    G --> H[Load or edit own medicine text]
-    H --> I[Add continuation pages if needed]
-    I --> J[Save to patient record]
-    J --> K[Print or download PDF]
-    J --> L[Reopen past visit later]
-```
-
-The symptom-assistance step is optional; doctors can enter diagnosis and medicines directly.
+Browser roles cannot access the staff tables/RPCs directly. Flask checks the live account and role for every protected request and derives actors/ownership from the session. The service key never appears in HTML or JavaScript. SQL transactions enforce numbering, queue uniqueness, billing totals and dispensing integrity.
 
 ## Current boundaries
 
-- This is currently a shared patient directory, with private doctor templates/settings/medicine mappings. Separate-clinic patient isolation is not implemented. Visit history/detail reads and patient backup data are shared; this needs an explicit clinic/doctor ownership model before onboarding unrelated clinics into the same database.
-- Saved prescriptions hold clinical data, but do not snapshot hospital stationery or patient demographics. Reprinting a past visit uses the current template, current patient details and current date. Download a PDF when an unchanged historical copy is needed.
-- Recognition uses aliases, not BM25/vector search or automated clinical decisions. OCR is unnecessary for the manual hospital setup.
-- No staff registration UI, billing, scheduling or backup-restore implementation is included.
+- This version is a **single-clinic application** using the existing shared patient directory. Separate-clinic tenancy is not implemented. Do not onboard unrelated clinics into the same database as if their patient records were isolated.
+- Staff can read the clinical summaries necessary for dispensing. Doctor paper formats/settings/medicine mappings are scoped to the signed-in doctor. Account administration and shared-symptom changes are admin-only.
+- No stock inventory, partial dispensing/re-dispensing, payment gateway, tax accounting, bill reversal or automatic text pagination is included; the mentor file did not provide these workflows.
+- Native Save PDF embeds page images, so its text is not searchable. Browser Print/Save as PDF is also available. Paper upload uses JPG/PNG pixel analysis, not OCR or PDF extraction.
+- Existing records from the previous editor can be opened as text in the mentor editor. Use `/advanced-intake` for previous-format drawings and continuation data. Editing via that editor invalidates a stale mentor snapshot. Historical branding/demographics are not frozen with database visits; keep an exported PDF when an unchanged printed copy is needed.
+- Existing browser-only IndexedDB records are not automatically migrated. This port uses the current Supabase accounts and records. There is no public first-account setup screen; existing admin provisioning remains the authority. Existing users generate a recovery code after first sign-in.
+- Login throttling is process-local, as in the existing app; it resets with serverless restarts and is not a distributed persistent limit. Free hosting limits still apply. Use sample data for a public demonstration.
 
-## Files
-
-| Location | Purpose |
-| --- | --- |
-| `app.py`, `config.py`, `db.py`, `auth.py` | Flask setup, environment, database connection and session/role checks |
-| `routes_pages.py` | Login and page routes |
-| `routes_clinical.py` | Patient lookup, prescriptions, diagnosis assistance and doctor settings |
-| `routes_templates.py`, `prescription_template.py` | Template persistence and template/continuation validation |
-| `routes_data.py`, `excel_io.py`, `diagnosis.py` | Workbook import/export, private medicine mappings and symptom matching |
-| `routes_admin.py`, `seed.py` | Account management, backup export and initial admin setup |
-| `templates/`, `static/css/`, `static/js/` | Active Jinja HTML, CSS and JavaScript |
-| `schema.sql`, `migrations/` | Fresh database setup and upgrades for existing databases |
-| `document/*.xlsx` | Original workbooks; upload through the app to store their data |
-| `document/reference/` | Original standalone HTML prototypes, retained as reference and not served by Flask |
-| `tests/` | Backend/frontend regression checks and SQL checks for a disposable database |
-
-## Checks
+## Verification
 
 ```bash
 python -m unittest discover -s tests -v
 node tests/frontend_regressions.js
+# Optional: full doctor/staff browser checks, if Chrome/Chromium is installed.
+python tests/browser_mentor.py
 ```
 
-Python tests use a fake database and never read real credentials. Node is optional for these frontend checks and is not required to run the app. The SQL checks in `tests/` are intended for a disposable database, not production.
+The Python tests use a fake database. `tests/mentor_staff.sql` is only for a **disposable local PostgreSQL database** after the schema; it verifies transactions, duplicates, counter rollover, dispensing guards and browser-role permissions, then rolls back its fixtures.
+
+Browser checks exercised doctor/staff workflows at desktop and narrow widths, two-page Letter/A4 PDFs, receipt totals, two-sheet Excel exports, paper detection/version activation, and standalone offline reopening. These checks used sample data; the live Supabase migration is deliberately left for you to run in the SQL editor.

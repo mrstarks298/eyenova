@@ -21,7 +21,7 @@ def change_own_password():
     problem = password_problem(d.get("new", ""))
     if problem:
         return jsonify(error=problem), 400
-    supabase.table("users").update({"password_hash": generate_password_hash(d["new"])}) \
+    supabase.table("users").update({"password_hash": generate_password_hash(d["new"]), "recovery_code_hash": None}) \
         .eq("id", session["user"]["id"]).execute()
     log_action(session["user"]["id"], "change_password")
     return jsonify(ok=True)
@@ -75,7 +75,7 @@ def reset_password(uid):
     problem = password_problem(pw)
     if problem:
         return jsonify(error=problem), 400
-    supabase.table("users").update({"password_hash": generate_password_hash(pw)}).eq("id", uid).execute()
+    supabase.table("users").update({"password_hash": generate_password_hash(pw), "recovery_code_hash": None}).eq("id", uid).execute()
     log_action(session["user"]["id"], "reset_password", uid)
     return jsonify(ok=True)
 
@@ -89,6 +89,7 @@ def backup():
         "doctor_settings": "*", "users": USER_COLS,   # never export password hashes
         "doctor_rx_mappings": "*",
         "doctor_prescription_templates": "*",
+        "prescription_formats": "*", "patient_queue": "*", "dispensing": "*", "bills": "*",
     }
     # Fetch every page; Supabase can cap the number of rows in one response.
     data = {}
@@ -98,7 +99,7 @@ def backup():
             query = supabase.table(name).select(cols)
             if session["user"]["role"] == "doctor":
                 owner = session["user"]["id"]
-                if name in ("doctor_settings", "prescriptions", "doctor_rx_mappings", "doctor_prescription_templates"):
+                if name in ("doctor_settings", "prescriptions", "doctor_rx_mappings", "doctor_prescription_templates", "prescription_formats"):
                     query = query.eq("doctor_id", owner)
                 elif name == "users":
                     query = query.eq("id", owner)
@@ -114,5 +115,5 @@ def backup():
     data["exported_at"] = datetime.now(timezone.utc).isoformat()
     log_action(session["user"]["id"], "backup_download")
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
-    return Response(json.dumps(data, default=str), mimetype="application/json",
+    return Response(json.JSONEncoder(default=str).iterencode(data), mimetype="application/json",
                     headers={"Content-Disposition": f"attachment; filename=eyenova_backup_{stamp}.json"})
